@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌿 ハーブティーブレンダー</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:#f0ede8;color:#3a3228;padding-bottom:60px}
+    header{background:linear-gradient(135deg,#4a7c4a,#7a5a3a);color:white;padding:18px 16px 12px;text-align:center}
+    header h1{font-size:20px;margin-bottom:3px}
+    header p{font-size:12px;opacity:.85}
+    .tabs{display:flex;background:white;border-bottom:2px solid #e0e0e0;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+    .tab{flex:1;padding:11px 0;text-align:center;font-size:11px;cursor:pointer;color:#888;line-height:1.3}
+    .tab .tab-icon{font-size:16px;display:block}
+    .tab.active{color:#4a7c4a;border-bottom:3px solid #4a7c4a;font-weight:bold;margin-bottom:-2px}
+    .tab-content{display:none}.tab-content.active{display:block}
+    .section{padding:13px 13px 0}
+    .section-title{font-size:13px;font-weight:bold;color:#4a7c4a;margin-bottom:9px;border-left:3px solid #4a7c4a;padding-left:8px}
+    .card{background:white;border-radius:12px;padding:13px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .herb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .herb-card{background:white;border-radius:12px;padding:11px;border:2px solid transparent;cursor:pointer;transition:all .18s;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .herb-card.selected{border-color:#4a7c4a;background:#f0f7f0}
+    .herb-emoji{font-size:22px;margin-bottom:3px}
+    .herb-name{font-size:12px;font-weight:bold}
+    .herb-name-en{font-size:10px;color:#999;margin-top:1px}
+    .htags{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+    .tag{font-size:10px;background:#e8f4e8;color:#3a6a3a;border-radius:10px;padding:2px 6px}
+    .role-base{background:#fff2e0;color:#b06000}
+    .role-support{background:#e0eaff;color:#3050b0}
+    .role-accent{background:#ffe0ee;color:#b03060}
+    .blend-box{background:white;border-radius:12px;padding:13px}
+    .total-bar{background:#f0f7f0;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:11px;display:flex;justify-content:space-between;align-items:center}
+    .total-ok{color:#3a6a3a;font-weight:bold}.total-warn{color:#c06000;font-weight:bold}
+    .hslider{margin-bottom:15px}
+    .slider-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+    .slider-lbl{font-size:12px;font-weight:bold}
+    .slider-val{font-size:14px;color:#4a7c4a;font-weight:bold}
+    input[type=range]{width:100%;accent-color:#4a7c4a}
+    .sdesc{font-size:11px;color:#aaa;margin-top:2px}
+    .chart-box{background:white;border-radius:12px;padding:13px;text-align:center}
+    .eff-box{background:white;border-radius:12px;padding:13px}
+    .effect-tag{font-size:12px;background:#4a7c4a;color:white;border-radius:20px;padding:4px 10px}
+    /* Save section */
+    .save-card{background:white;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .save-row{display:flex;gap:8px;margin-bottom:10px}
+    .name-inp{flex:1;padding:11px;border:1.5px solid #ddd;border-radius:10px;font-size:14px}
+    .save-btn{padding:11px 14px;background:linear-gradient(135deg,#4a7c4a,#3a6a3a);color:white;border:none;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;white-space:nowrap}
+    .memo-inp{width:100%;padding:11px;border:1.5px solid #ddd;border-radius:10px;font-size:13px;resize:vertical;min-height:68px;font-family:inherit;margin-bottom:10px}
+    /* Star rating */
+    .rating-wrap{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+    .rating-label{font-size:12px;font-weight:bold;color:#555}
+    .stars{display:flex;gap:4px;cursor:pointer}
+    .star{font-size:26px;color:#ddd;transition:color .12s;user-select:none;line-height:1}
+    .star.on{color:#f5a623}
+    .star:hover{color:#f5a623}
+    .rating-hint{font-size:11px;color:#bbb;margin-left:2px}
+    /* Recipe cards */
+    .recipe-card{background:white;border-radius:12px;padding:13px;margin-bottom:9px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .recipe-head{display:flex;justify-content:space-between;align-items:flex-start}
+    .recipe-title-wrap{}
+    .recipe-title{font-size:14px;font-weight:bold}
+    .recipe-date{font-size:11px;color:#bbb;margin-top:2px}
+    .recipe-stars{display:flex;gap:2px;margin-top:5px}
+    .recipe-star{font-size:18px;color:#ddd;cursor:pointer;transition:color .1s}
+    .recipe-star.on{color:#f5a623}
+    .del-btn{font-size:16px;background:none;border:none;cursor:pointer;padding:2px 4px;flex-shrink:0}
+    .recipe-herbs{font-size:12px;color:#555;margin-top:7px;line-height:1.8}
+    .memo-display{font-size:12px;color:#555;background:#fafaf7;border-radius:8px;padding:7px 9px;margin-top:8px;border-left:3px solid #c8dfc8;white-space:pre-wrap;line-height:1.6}
+    .load-btn{font-size:11px;background:#f0f7f0;color:#4a7c4a;border:1px solid #c0d8c0;border-radius:8px;padding:4px 9px;cursor:pointer;margin-top:8px}
+    .empty{text-align:center;color:#ccc;font-size:14px;padding:30px 20px;line-height:1.9}
+    .hint{font-size:11px;color:#bbb;text-align:center;margin-top:7px}
+    /* Saved tab controls */
+    .sort-bar{display:flex;gap:6px;margin-bottom:10px}
+    .sort-btn{flex:1;padding:8px;font-size:12px;border-radius:9px;border:1.5px solid #ddd;background:white;color:#777;cursor:pointer}
+    .sort-btn.active{border-color:#4a7c4a;background:#f0f7f0;color:#4a7c4a;font-weight:bold}
+    /* Ranking tab */
+    .rank-card{background:white;border-radius:12px;padding:13px;margin-bottom:9px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;gap:12px;align-items:flex-start}
+    .rank-badge{font-size:28px;flex-shrink:0;width:38px;text-align:center;line-height:1}
+    .rank-num{font-size:20px;font-weight:bold;color:#bbb;flex-shrink:0;width:38px;text-align:center;line-height:1.5}
+    .rank-info{flex:1;min-width:0}
+    .rank-name{font-size:14px;font-weight:bold;margin-bottom:3px}
+    .rank-stars{display:flex;gap:2px;margin-bottom:5px}
+    .rank-star{font-size:16px;color:#ddd}
+    .rank-star.on{color:#f5a623}
+    .rank-herbs{font-size:11px;color:#777;line-height:1.7}
+    .rank-score-big{font-size:22px;font-weight:bold;color:#f5a623;flex-shrink:0;text-align:right;min-width:44px}
+    .rank-score-sub{font-size:10px;color:#bbb;text-align:right}
+    .no-rating-notice{font-size:12px;color:#bbb;text-align:center;padding:6px 0 10px}
+    .rank-divider{font-size:12px;color:#bbb;text-align:center;padding:8px 0;border-top:1px dashed #e0e0e0;margin-top:4px}
+    /* Manage tab */
+    .herb-list-item{background:white;border-radius:10px;padding:11px 13px;margin-bottom:7px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+    .hli-emoji{font-size:22px}.hli-info{flex:1;min-width:0}
+    .hli-name{font-size:13px;font-weight:bold}.hli-en{font-size:11px;color:#aaa}
+    .hli-del{background:none;border:1px solid #e8c8c8;color:#cc4444;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+    .add-form{background:white;border-radius:12px;padding:14px}
+    .form-row{margin-bottom:12px}
+    .form-label{font-size:12px;font-weight:bold;color:#555;margin-bottom:5px;display:block}
+    .form-inp{width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;font-family:inherit}
+    .form-inp:focus{outline:none;border-color:#4a7c4a}
+    .form-select{width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;background:white;font-family:inherit}
+    .flavor-sliders{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .flavor-row{display:flex;flex-direction:column;gap:3px}
+    .flavor-lbl{font-size:11px;color:#777;display:flex;justify-content:space-between}
+    .eff-tag-list{display:flex;flex-wrap:wrap;gap:5px;min-height:28px;margin-top:6px}
+    .eff-tag-item{font-size:12px;background:#4a7c4a;color:white;border-radius:20px;padding:4px 10px;cursor:pointer}
+    .add-herb-btn{width:100%;padding:13px;background:linear-gradient(135deg,#4a7c4a,#3a6a3a);color:white;border:none;border-radius:11px;font-size:15px;font-weight:bold;cursor:pointer;margin-top:4px}
+    .badge-custom{font-size:10px;background:#e8f0ff;color:#4060b0;border-radius:8px;padding:2px 6px;margin-left:4px}
+    .collapsible-hd{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:12px 13px;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+    .collapsible-hd h3{font-size:14px;color:#4a7c4a}
+    .collapsible-body{display:none;padding-top:8px}.collapsible-body.open{display:block}
+    .chevron{font-size:16px;transition:transform .2s;color:#aaa}.chevron.open{transform:rotate(180deg)}
+    .suggest-wrap{position:relative}
+    .suggest-dropdown{position:absolute;top:100%;left:0;right:0;background:white;border:1.5px solid #4a7c4a;border-radius:10px;z-index:200;max-height:220px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.12);margin-top:3px}
+    .suggest-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px}
+    .suggest-item:last-child{border-bottom:none}
+    .suggest-item:hover,.suggest-item.active{background:#f0f7f0}
+    .suggest-emoji{font-size:18px}
+    .suggest-name{font-size:13px;font-weight:bold}.suggest-en{font-size:11px;color:#aaa}
+    .autofill-badge{display:inline-block;font-size:11px;background:#e8f4e8;color:#4a7c4a;border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+    .eff-input-row{display:flex;gap:6px;margin-bottom:6px}
+    .eff-inp{flex:1;padding:9px;border:1.5px solid #ddd;border-radius:9px;font-size:13px;font-family:inherit}
+    .eff-add-btn{padding:9px 12px;background:#e8f4e8;color:#4a7c4a;border:1px solid #c0d8c0;border-radius:9px;font-size:13px;cursor:pointer;white-space:nowrap}
+  </style>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ハーブティー">
+  <meta name="theme-color" content="#4a7c4a">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+<header>
+  <h1>🌿 ハーブティーブレンダー</h1>
+  <p>手持ちのハーブで自分だけのブレンドを</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('blend',this)"><span class="tab-icon">✨</span>ブレンド</div>
+  <div class="tab" onclick="showTab('saved',this)"><span class="tab-icon">📋</span>保存済み</div>
+  <div class="tab" onclick="showTab('rank',this)"><span class="tab-icon">🏆</span>ランキング</div>
+  <div class="tab" onclick="showTab('manage',this)"><span class="tab-icon">🌱</span>ハーブ管理</div>
+</div>
+
+<!-- ===== BLEND TAB ===== -->
+<div id="tab-blend" class="tab-content active">
+  <div class="section" style="padding-top:13px">
+    <div class="section-title">🌿 ハーブを選ぶ（複数OK）</div>
+    <div class="herb-grid" id="herb-grid"></div>
+  </div>
+  <div class="section" id="blend-section" style="display:none;padding-top:13px">
+    <div class="section-title">⚖️ 配合比率を調整</div>
+    <div class="blend-box">
+      <div class="total-bar"><span>合計比率</span><span id="total-display" class="total-ok">100%</span></div>
+      <div id="sliders"></div>
+    </div>
+    <p class="hint">目安：ベース 60〜70% ／ サポート 20〜30% ／ アクセント 5〜10%</p>
+  </div>
+  <div class="section" id="effects-section" style="display:none;padding-top:13px">
+    <div class="section-title">💊 期待できる効能</div>
+    <div class="eff-box"><div class="htags" id="effect-tags"></div></div>
+  </div>
+  <div class="section" id="chart-section" style="display:none;padding-top:13px">
+    <div class="section-title">👅 フレーバーバランス</div>
+    <div class="chart-box"><canvas id="flavor-chart" width="270" height="270"></canvas></div>
+  </div>
+  <div class="section" id="save-section" style="display:none;padding-top:13px">
+    <div class="section-title">💾 このブレンドを保存</div>
+    <div class="save-card">
+      <div class="save-row">
+        <input type="text" class="name-inp" id="recipe-name" placeholder="ブレンド名を入力…">
+        <button class="save-btn" onclick="saveRecipe()">保存</button>
+      </div>
+      <textarea class="memo-inp" id="recipe-memo" placeholder="📝 メモ（感想・アレンジ案など…）"></textarea>
+      <div class="rating-wrap">
+        <span class="rating-label">⭐ 評価</span>
+        <div class="stars" id="save-stars">
+          <span class="star" data-v="1" onclick="setSaveRating(1)">★</span>
+          <span class="star" data-v="2" onclick="setSaveRating(2)">★</span>
+          <span class="star" data-v="3" onclick="setSaveRating(3)">★</span>
+          <span class="star" data-v="4" onclick="setSaveRating(4)">★</span>
+          <span class="star" data-v="5" onclick="setSaveRating(5)">★</span>
+        </div>
+        <span class="rating-hint" id="save-rating-hint">未評価</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SAVED TAB ===== -->
+<div id="tab-saved" class="tab-content">
+  <div class="section" style="padding-top:13px">
+    <div class="section-title">📋 保存済みレシピ</div>
+    <div class="sort-bar">
+      <button class="sort-btn active" id="sort-date" onclick="setSortMode('date')">🕐 新しい順</button>
+      <button class="sort-btn" id="sort-score" onclick="setSortMode('score')">⭐ 評価順</button>
+      <button class="sort-btn" id="sort-name" onclick="setSortMode('name')">🔤 名前順</button>
+    </div>
+    <div id="saved-list"></div>
+  </div>
+</div>
+
+<!-- ===== RANKING TAB ===== -->
+<div id="tab-rank" class="tab-content">
+  <div class="section" style="padding-top:13px">
+    <div class="section-title">🏆 マイベストブレンド</div>
+    <div id="rank-list"></div>
+  </div>
+</div>
+
+<!-- ===== MANAGE TAB ===== -->
+<div id="tab-manage" class="tab-content">
+  <div class="section" style="padding-top:13px">
+    <div class="section-title">🌿 登録ハーブ一覧</div>
+    <div id="herb-manage-list"></div>
+  </div>
+  <div class="section" style="padding-top:11px;padding-bottom:13px">
+    <div class="collapsible-hd" onclick="toggleAddForm()">
+      <h3>＋ 新しいハーブを追加</h3>
+      <span class="chevron" id="add-chevron">▼</span>
+    </div>
+    <div class="collapsible-body" id="add-form-body">
+      <div class="add-form">
+        <div class="form-row">
+          <label class="form-label">ハーブ名（日本語）<span style="color:#cc4444">*</span>
+            <span class="autofill-badge" id="autofill-badge" style="display:none">✨ 自動入力済み</span>
+          </label>
+          <div class="suggest-wrap">
+            <input class="form-inp" id="f-name" placeholder="入力すると候補が出ます…" oninput="onNameInput()" onkeydown="onNameKey(event)" autocomplete="off">
+            <div class="suggest-dropdown" id="suggest-box" style="display:none"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">絵文字</label>
+          <input class="form-inp" id="f-emoji" maxlength="2" placeholder="🌿" style="width:70px;text-align:center;font-size:22px">
+        </div>
+        <div class="form-row">
+          <label class="form-label">ハーブ名（英語）</label>
+          <input class="form-inp" id="f-nameen" placeholder="例：Hyssop">
+        </div>
+        <div class="form-row">
+          <label class="form-label">ブレンド内の役割</label>
+          <select class="form-select" id="f-role">
+            <option value="base">ベース（土台・60〜70%）</option>
+            <option value="support">サポート（強化・20〜30%）</option>
+            <option value="accent">アクセント（香り・5〜10%）</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">効能タグ（タップで削除・手動追加も可）</label>
+          <div class="eff-input-row">
+            <input class="eff-inp" id="f-eff-inp" placeholder="追加したい効能" onkeydown="if(event.key==='Enter'){addEffTag();event.preventDefault()}">
+            <button class="eff-add-btn" onclick="addEffTag()">＋追加</button>
+          </div>
+          <div class="eff-tag-list" id="f-eff-list"></div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">フレーバー強度（0〜5）</label>
+          <div class="flavor-sliders" id="flavor-form-sliders"></div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">一言説明</label>
+          <input class="form-inp" id="f-desc" placeholder="例：甘くスパイシーな香り">
+        </div>
+        <button class="add-herb-btn" onclick="addHerb()">🌿 このハーブを登録する</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_HERBS=[
+  {id:'mulberry',name:'マルベリーリーフ',nameEn:'Mulberry Leaf',emoji:'🍃',role:'base',effects:['血糖値調整','抗酸化','デトックス','整腸','ビタミン補給'],flavor:{甘み:2,酸味:1,苦味:2,清涼感:1,花香:0},desc:'緑茶に似たまろやかな草の風味。'},
+  {id:'nettle',name:'ネトル',nameEn:'Nettle',emoji:'🌱',role:'base',effects:['ミネラル補給','アレルギー緩和','抗炎症','鉄分補給','利尿作用'],flavor:{甘み:1,酸味:1,苦味:3,清涼感:0,花香:0},desc:'土っぽいグリーン系。栄養価が高い。'},
+  {id:'peppermint',name:'ペパーミント',nameEn:'Peppermint',emoji:'🌿',role:'support',effects:['消化促進','リフレッシュ','頭痛緩和','口臭予防','集中力UP'],flavor:{甘み:2,酸味:0,苦味:1,清涼感:5,花香:0},desc:'強いメントール清涼感。爽やか。'},
+  {id:'lavender',name:'ラベンダー',nameEn:'Lavender',emoji:'💜',role:'accent',effects:['リラックス','睡眠改善','抗不安','ストレス緩和','頭痛緩和'],flavor:{甘み:2,酸味:0,苦味:3,清涼感:1,花香:5},desc:'強いフローラル香。少量で奥行き。'},
+  {id:'echinacea',name:'エキナセア',nameEn:'Echinacea',emoji:'🌸',role:'support',effects:['免疫強化','風邪予防','抗炎症','抗ウイルス','回復促進'],flavor:{甘み:1,酸味:1,苦味:3,清涼感:2,花香:1},desc:'スパイシーでほろ苦。薬草らしい風味。'},
+  {id:'lemongrass',name:'レモングラス',nameEn:'Lemongrass',emoji:'🍋',role:'support',effects:['消化促進','リフレッシュ','抗菌','デトックス','気分向上'],flavor:{甘み:2,酸味:4,苦味:1,清涼感:2,花香:1},desc:'爽やかなレモン系の柑橘香。'},
+  {id:'chamomile',name:'カモミールジャーマン',nameEn:'German Chamomile',emoji:'🌼',role:'base',effects:['リラックス','睡眠改善','消化促進','抗炎症','胃腸ケア'],flavor:{甘み:4,酸味:1,苦味:1,清涼感:0,花香:3},desc:'りんごのような甘い花香。最もベーシック。'},
+  {id:'rose',name:'ローズ',nameEn:'Rose',emoji:'🌹',role:'accent',effects:['美容','抗酸化','リラックス','ホルモンバランス','気分向上'],flavor:{甘み:3,酸味:2,苦味:1,清涼感:0,花香:5},desc:'華やかで甘いフローラル。'}
+];
+const HERB_DB=[
+  {name:'マルベリーリーフ',nameEn:'Mulberry Leaf',emoji:'🍃',role:'base',effects:['血糖値調整','抗酸化','デトックス','整腸','ビタミン補給'],flavor:{甘み:2,酸味:1,苦味:2,清涼感:1,花香:0},desc:'緑茶に似たまろやかな草の風味。'},
+  {name:'ネトル',nameEn:'Nettle',emoji:'🌱',role:'base',effects:['ミネラル補給','アレルギー緩和','抗炎症','鉄分補給','利尿作用'],flavor:{甘み:1,酸味:1,苦味:3,清涼感:0,花香:0},desc:'土っぽいグリーン系。栄養価が高い。'},
+  {name:'ペパーミント',nameEn:'Peppermint',emoji:'🌿',role:'support',effects:['消化促進','リフレッシュ','頭痛緩和','口臭予防','集中力UP'],flavor:{甘み:2,酸味:0,苦味:1,清涼感:5,花香:0},desc:'強いメントール清涼感。'},
+  {name:'ラベンダー',nameEn:'Lavender',emoji:'💜',role:'accent',effects:['リラックス','睡眠改善','抗不安','ストレス緩和'],flavor:{甘み:2,酸味:0,苦味:3,清涼感:1,花香:5},desc:'強いフローラル香。少量で奥行き。'},
+  {name:'エキナセア',nameEn:'Echinacea',emoji:'🌸',role:'support',effects:['免疫強化','風邪予防','抗炎症','抗ウイルス'],flavor:{甘み:1,酸味:1,苦味:3,清涼感:2,花香:1},desc:'スパイシーでほろ苦。薬草らしい風味。'},
+  {name:'レモングラス',nameEn:'Lemongrass',emoji:'🍋',role:'support',effects:['消化促進','リフレッシュ','抗菌','デトックス'],flavor:{甘み:2,酸味:4,苦味:1,清涼感:2,花香:1},desc:'爽やかなレモン系の柑橘香。'},
+  {name:'カモミールジャーマン',nameEn:'German Chamomile',emoji:'🌼',role:'base',effects:['リラックス','睡眠改善','消化促進','抗炎症'],flavor:{甘み:4,酸味:1,苦味:1,清涼感:0,花香:3},desc:'りんごのような甘い花香。'},
+  {name:'ローズ',nameEn:'Rose',emoji:'🌹',role:'accent',effects:['美容','抗酸化','リラックス','ホルモンバランス'],flavor:{甘み:3,酸味:2,苦味:1,清涼感:0,花香:5},desc:'華やかで甘いフローラル。'},
+  {name:'ローズヒップ',nameEn:'Rose Hip',emoji:'🍒',role:'support',effects:['ビタミンC補給','免疫強化','抗酸化','美容','疲労回復'],flavor:{甘み:2,酸味:5,苦味:1,清涼感:0,花香:1},desc:'フルーティな酸味。'},
+  {name:'ジンジャー',nameEn:'Ginger',emoji:'🫚',role:'support',effects:['体温上昇','消化促進','吐き気緩和','血行促進','抗炎症'],flavor:{甘み:1,酸味:0,苦味:2,清涼感:1,花香:0},desc:'スパイシーで温かみのある風味。'},
+  {name:'ハイビスカス',nameEn:'Hibiscus',emoji:'🌺',role:'support',effects:['血圧調整','抗酸化','デトックス','疲労回復'],flavor:{甘み:1,酸味:5,苦味:1,清涼感:0,花香:2},desc:'鮮やかな赤色と強い酸味。'},
+  {name:'ルイボス',nameEn:'Rooibos',emoji:'🍂',role:'base',effects:['抗酸化','リラックス','ミネラル補給','美容'],flavor:{甘み:3,酸味:1,苦味:1,清涼感:0,花香:1},desc:'ほんのり甘くまろやか。クセのないベース。'},
+  {name:'セージ',nameEn:'Sage',emoji:'🌿',role:'accent',effects:['喉のケア','抗菌','消化促進','更年期ケア'],flavor:{甘み:1,酸味:0,苦味:3,清涼感:2,花香:2},desc:'ハーバルで少しスモーキー。'},
+  {name:'タイム',nameEn:'Thyme',emoji:'🌱',role:'support',effects:['抗菌','咳・喉ケア','消化促進','免疫強化'],flavor:{甘み:1,酸味:0,苦味:2,清涼感:3,花香:2},desc:'スパイシーでハーバル。'},
+  {name:'ローズマリー',nameEn:'Rosemary',emoji:'🌿',role:'accent',effects:['記憶力向上','血行促進','抗酸化','集中力UP'],flavor:{甘み:1,酸味:0,苦味:3,清涼感:3,花香:1},desc:'松のような清々しいハーバル香。'},
+  {name:'スペアミント',nameEn:'Spearmint',emoji:'🌿',role:'support',effects:['消化促進','リフレッシュ','ホルモンバランス','口臭予防'],flavor:{甘み:3,酸味:0,苦味:1,清涼感:4,花香:1},desc:'ペパーミントより甘くマイルド。'},
+  {name:'フェンネル',nameEn:'Fennel',emoji:'🌾',role:'support',effects:['消化促進','腹部膨満感ケア','食欲調整','デトックス'],flavor:{甘み:4,酸味:0,苦味:1,清涼感:1,花香:2},desc:'甘いアニス系の独特な香り。'},
+  {name:'バレリアン',nameEn:'Valerian',emoji:'😴',role:'support',effects:['睡眠改善','リラックス','抗不安','神経鎮静'],flavor:{甘み:1,酸味:0,苦味:4,清涼感:0,花香:1},desc:'強い土っぽい香り。苦みが特徴的。'},
+  {name:'パッションフラワー',nameEn:'Passionflower',emoji:'🌸',role:'support',effects:['睡眠改善','抗不安','リラックス','神経鎮静'],flavor:{甘み:2,酸味:1,苦味:3,清涼感:0,花香:2},desc:'わずかに草っぽくほろ苦。'},
+  {name:'エルダーフラワー',nameEn:'Elderflower',emoji:'🌸',role:'accent',effects:['風邪予防','花粉症ケア','デトックス','免疫強化'],flavor:{甘み:4,酸味:1,苦味:1,清涼感:1,花香:5},desc:'マスカットのような甘い花香。'},
+  {name:'リンデン',nameEn:'Linden',emoji:'🌿',role:'base',effects:['リラックス','睡眠改善','風邪ケア','血圧調整'],flavor:{甘み:4,酸味:1,苦味:1,清涼感:1,花香:4},desc:'ハチミツのような甘い花香。'},
+  {name:'レモンバーム',nameEn:'Lemon Balm',emoji:'🍋',role:'support',effects:['リラックス','抗不安','消化促進','睡眠改善'],flavor:{甘み:2,酸味:3,苦味:1,清涼感:2,花香:2},desc:'レモンのような爽やかな香り。'},
+  {name:'ダンデライオン',nameEn:'Dandelion',emoji:'🌻',role:'base',effects:['デトックス','利尿作用','消化促進','肝臓ケア'],flavor:{甘み:1,酸味:1,苦味:4,清涼感:0,花香:1},desc:'コーヒーに似たほろ苦い風味。'},
+  {name:'マーシュマロウ',nameEn:'Marshmallow',emoji:'🤍',role:'base',effects:['喉のケア','胃腸保護','咳ケア','粘膜保護'],flavor:{甘み:3,酸味:0,苦味:1,清涼感:0,花香:1},desc:'とろみのある甘さ。喉にやさしい。'},
+  {name:'リコリス',nameEn:'Licorice',emoji:'🍬',role:'accent',effects:['喉のケア','抗炎症','消化促進','甘み付け'],flavor:{甘み:5,酸味:0,苦味:1,清涼感:1,花香:0},desc:'砂糖の50倍の甘さ。ブレンドを甘くまとめる。'},
+  {name:'カルダモン',nameEn:'Cardamom',emoji:'🫛',role:'accent',effects:['消化促進','口臭予防','体温上昇','気分向上'],flavor:{甘み:2,酸味:0,苦味:1,清涼感:3,花香:3},desc:'甘くスパイシーなエキゾチックな香り。'},
+  {name:'シナモン',nameEn:'Cinnamon',emoji:'🫙',role:'accent',effects:['血糖値調整','体温上昇','抗菌','消化促進'],flavor:{甘み:4,酸味:0,苦味:1,清涼感:1,花香:1},desc:'甘く温かみのあるスパイシーな香り。'},
+  {name:'クローブ',nameEn:'Clove',emoji:'🌰',role:'accent',effects:['抗菌','鎮痛','消化促進','体温上昇'],flavor:{甘み:2,酸味:0,苦味:2,清涼感:2,花香:1},desc:'刺激的でスパイシーな香り。'},
+  {name:'オレンジピール',nameEn:'Orange Peel',emoji:'🍊',role:'support',effects:['消化促進','気分向上','抗酸化','食欲増進'],flavor:{甘み:3,酸味:3,苦味:2,清涼感:1,花香:2},desc:'明るい柑橘の甘酸っぱい香り。'},
+  {name:'レモンピール',nameEn:'Lemon Peel',emoji:'🍋',role:'support',effects:['消化促進','気分向上','抗酸化','ビタミンC補給'],flavor:{甘み:2,酸味:4,苦味:2,清涼感:2,花香:1},desc:'さわやかでシャープなレモンの香り。'},
+  {name:'レッドクローバー',nameEn:'Red Clover',emoji:'🌷',role:'support',effects:['ホルモンバランス','更年期ケア','美容','骨密度維持'],flavor:{甘み:3,酸味:1,苦味:1,清涼感:0,花香:3},desc:'ほんのり甘く、花のような優しい風味。'},
+  {name:'オーツストロー',nameEn:'Oat Straw',emoji:'🌾',role:'base',effects:['神経強化','ストレス緩和','睡眠改善','ミネラル補給'],flavor:{甘み:3,酸味:0,苦味:1,清涼感:0,花香:0},desc:'穀物のような甘くマイルドな風味。'},
+  {name:'ミルクシスル',nameEn:'Milk Thistle',emoji:'🌿',role:'support',effects:['肝臓ケア','デトックス','抗酸化','消化促進'],flavor:{甘み:1,酸味:1,苦味:3,清涼感:0,花香:1},desc:'ほろ苦く草っぽい。機能系ハーブ。'},
+  {name:'ゴツコーラ',nameEn:'Gotu Kola',emoji:'🍀',role:'support',effects:['記憶力向上','集中力UP','血行促進','美容'],flavor:{甘み:1,酸味:1,苦味:3,清涼感:1,花香:0},desc:'土っぽくほろ苦。アーユルヴェーダの万能草。'},
+  {name:'ヒソップ',nameEn:'Hyssop',emoji:'🌸',role:'support',effects:['咳・喉ケア','抗菌','消化促進','気管支ケア'],flavor:{甘み:1,酸味:0,苦味:3,清涼感:3,花香:2},desc:'ミントとセージの中間のような風味。'},
+  {name:'カレンデュラ',nameEn:'Calendula',emoji:'🌼',role:'support',effects:['肌荒れケア','抗炎症','消化器ケア','抗菌'],flavor:{甘み:2,酸味:1,苦味:2,清涼感:0,花香:3},desc:'ほんのり甘く花らしい風味。'},
+  {name:'エルダーベリー',nameEn:'Elderberry',emoji:'🫐',role:'support',effects:['免疫強化','抗ウイルス','風邪予防','抗酸化'],flavor:{甘み:3,酸味:3,苦味:2,清涼感:0,花香:1},desc:'甘酸っぱいベリー系の風味。'},
+  {name:'バジル',nameEn:'Basil',emoji:'🌿',role:'accent',effects:['消化促進','抗炎症','抗ストレス','気分向上'],flavor:{甘み:2,酸味:0,苦味:2,清涼感:2,花香:3},desc:'甘くスパイシーなイタリアンハーブ。'},
+  {name:'スターアニス',nameEn:'Star Anise',emoji:'⭐',role:'accent',effects:['消化促進','抗菌','咳ケア','体温上昇'],flavor:{甘み:4,酸味:0,苦味:1,清涼感:1,花香:2},desc:'甘くスパイシーなアニス香。'},
+  {name:'ローズペタル',nameEn:'Rose Petal',emoji:'🌸',role:'accent',effects:['美容','抗酸化','リラックス','気分向上'],flavor:{甘み:3,酸味:1,苦味:1,清涼感:0,花香:5},desc:'ローズより軽く華やかなフローラル。'}
+];
+
+const ROLE_LABEL={base:'ベース',support:'サポート',accent:'アクセント'};
+const ROLE_CLASS={base:'role-base',support:'role-support',accent:'role-accent'};
+const FLAVOR_KEYS=['甘み','酸味','苦味','清涼感','花香'];
+const MEDAL=['🥇','🥈','🥉'];
+
+let selected={};
+let flavorChart=null;
+let newEffects=[];
+let suggestIdx=-1;
+let saveRating=0;
+let sortMode='date';
+
+function getCustomHerbs(){return JSON.parse(localStorage.getItem('customHerbs')||'[]')}
+function saveCustomHerbs(a){localStorage.setItem('customHerbs',JSON.stringify(a))}
+function getDeletedDefaults(){return JSON.parse(localStorage.getItem('deletedDefaults')||'[]')}
+function saveDeletedDefaults(a){localStorage.setItem('deletedDefaults',JSON.stringify(a))}
+function getAllHerbs(){const del=getDeletedDefaults();return[...DEFAULT_HERBS.filter(h=>!del.includes(h.id)),...getCustomHerbs()]}
+function getRecipes(){return JSON.parse(localStorage.getItem('herbRecipes')||'[]')}
+function setRecipes(a){localStorage.setItem('herbRecipes',JSON.stringify(a))}
+
+function init(){buildFlavorFormSliders();renderHerbGrid();renderHerbManageList();renderSaved();renderRanking()}
+
+// ---- Star helpers ----
+function renderStarRow(containerId,rating,onclickFn){
+  const el=document.getElementById(containerId);if(!el)return;
+  el.querySelectorAll('.star,.recipe-star,.rank-star').forEach((s,i)=>{
+    s.classList.toggle('on',i<rating);
+  });
+}
+
+function setSaveRating(v){
+  saveRating=v;
+  document.querySelectorAll('#save-stars .star').forEach((s,i)=>s.classList.toggle('on',i<v));
+  const labels=['','⭐ 普通かな','⭐⭐ まあまあ','⭐⭐⭐ 好き','⭐⭐⭐⭐ とても好き','⭐⭐⭐⭐⭐ 最高！'];
+  document.getElementById('save-rating-hint').textContent=labels[v]||'未評価';
+}
+
+function setRecipeRating(id,v){
+  const recipes=getRecipes();
+  const r=recipes.find(x=>x.id===id);if(!r)return;
+  r.score=v;setRecipes(recipes);
+  renderSaved();renderRanking();
+}
+
+// ---- Herb grid ----
+function renderHerbGrid(){
+  const herbs=getAllHerbs();
+  document.getElementById('herb-grid').innerHTML=herbs.map(h=>`
+    <div class="herb-card${selected[h.id]!==undefined?' selected':''}" id="card-${h.id}" onclick="toggleHerb('${h.id}')">
+      <div class="herb-emoji">${h.emoji}</div>
+      <div class="herb-name">${h.name}</div>
+      <div class="herb-name-en">${h.nameEn||''}</div>
+      <div class="htags">
+        <span class="tag ${ROLE_CLASS[h.role]}">${ROLE_LABEL[h.role]}</span>
+        ${(h.effects||[]).slice(0,2).map(e=>`<span class="tag">${e}</span>`).join('')}
+      </div>
+    </div>`).join('');
+}
+function toggleHerb(id){
+  if(selected[id]!==undefined)delete selected[id];else selected[id]=20;
+  autoBalance();renderHerbGrid();render();
+}
+function autoBalance(){
+  const ids=Object.keys(selected);if(!ids.length)return;
+  const b=Math.floor(100/ids.length);
+  ids.forEach((id,i)=>{selected[id]=(i===0)?100-b*(ids.length-1):b});
+}
+
+// ---- Main render ----
+function render(){
+  const ids=Object.keys(selected);const has=ids.length>0;
+  ['blend-section','effects-section','chart-section','save-section'].forEach(s=>{
+    document.getElementById(s).style.display=has?'block':'none';
+  });
+  if(!has)return;
+  const herbs=getAllHerbs();
+  document.getElementById('sliders').innerHTML=ids.map(id=>{
+    const h=herbs.find(x=>x.id===id);if(!h)return'';
+    return`<div class="hslider"><div class="slider-hd">
+      <span class="slider-lbl">${h.emoji} ${h.name} <span class="tag ${ROLE_CLASS[h.role]}">${ROLE_LABEL[h.role]}</span></span>
+      <span class="slider-val" id="val-${id}">${selected[id]}%</span>
+    </div>
+    <input type="range" min="5" max="80" value="${selected[id]}" oninput="updateRatio('${id}',this.value)">
+    <div class="sdesc">${h.desc||''}</div></div>`;
+  }).join('');
+  updateTotal();renderEffects();renderChart();
+  saveRating=0;
+  document.querySelectorAll('#save-stars .star').forEach(s=>s.classList.remove('on'));
+  document.getElementById('save-rating-hint').textContent='未評価';
+}
+function updateRatio(id,val){
+  selected[id]=parseInt(val);
+  document.getElementById('val-'+id).textContent=val+'%';
+  updateTotal();renderChart();
+}
+function updateTotal(){
+  const t=Object.values(selected).reduce((a,b)=>a+b,0);
+  const el=document.getElementById('total-display');
+  el.textContent=t+'%';el.className=(t>=90&&t<=110)?'total-ok':'total-warn';
+}
+function renderEffects(){
+  const all=new Set();const herbs=getAllHerbs();
+  Object.keys(selected).forEach(id=>{const h=herbs.find(x=>x.id===id);if(h)(h.effects||[]).forEach(e=>all.add(e))});
+  document.getElementById('effect-tags').innerHTML=[...all].map(e=>`<span class="effect-tag">${e}</span>`).join('');
+}
+function renderChart(){
+  const ids=Object.keys(selected);const herbs=getAllHerbs();
+  const total=Object.values(selected).reduce((a,b)=>a+b,0)||1;
+  const vals=FLAVOR_KEYS.map(k=>ids.reduce((s,id)=>{
+    const h=herbs.find(x=>x.id===id);return s+(h?(h.flavor[k]||0)*selected[id]/total:0);
+  },0));
+  if(flavorChart)flavorChart.destroy();
+  flavorChart=new Chart(document.getElementById('flavor-chart').getContext('2d'),{
+    type:'radar',
+    data:{labels:FLAVOR_KEYS,datasets:[{data:vals,backgroundColor:'rgba(74,124,74,.18)',borderColor:'#4a7c4a',pointBackgroundColor:'#4a7c4a',borderWidth:2.5,pointRadius:4}]},
+    options:{responsive:true,scales:{r:{min:0,max:5,ticks:{display:false},pointLabels:{font:{size:13,weight:'bold'},color:'#3a3228'},grid:{color:'rgba(0,0,0,.07)'},angleLines:{color:'rgba(0,0,0,.07)'}}},plugins:{legend:{display:false}}}
+  });
+}
+
+// ---- Save ----
+function saveRecipe(){
+  const ids=Object.keys(selected);if(!ids.length)return;
+  const herbs=getAllHerbs();
+  const name=document.getElementById('recipe-name').value.trim()||'マイブレンド';
+  const memo=document.getElementById('recipe-memo').value.trim();
+  const all=new Set();
+  ids.forEach(id=>{const h=herbs.find(x=>x.id===id);if(h)(h.effects||[]).forEach(e=>all.add(e))});
+  const recipes=getRecipes();
+  recipes.unshift({id:Date.now(),name,memo,score:saveRating,
+    date:new Date().toLocaleDateString('ja-JP'),
+    herbs:ids.map(id=>{const h=herbs.find(x=>x.id===id);return{name:h.name,emoji:h.emoji,ratio:selected[id]}}),
+    effects:[...all]});
+  setRecipes(recipes);
+  document.getElementById('recipe-name').value='';
+  document.getElementById('recipe-memo').value='';
+  setSaveRating(0);
+  alert('✅ 保存しました！');renderSaved();renderRanking();
+}
+
+// ---- Saved tab ----
+function setSortMode(mode){
+  sortMode=mode;
+  ['date','score','name'].forEach(m=>{
+    document.getElementById('sort-'+m).classList.toggle('active',m===mode);
+  });
+  renderSaved();
+}
+function getSortedRecipes(){
+  const r=[...getRecipes()];
+  if(sortMode==='score')r.sort((a,b)=>(b.score||0)-(a.score||0));
+  else if(sortMode==='name')r.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  return r;
+}
+function starsHtml(score,id,cls){
+  return[1,2,3,4,5].map(i=>`<span class="${cls}${i<=(score||0)?' on':''}" onclick="setRecipeRating(${id},${i})">★</span>`).join('');
+}
+function renderSaved(){
+  const recipes=getSortedRecipes();
+  const el=document.getElementById('saved-list');
+  if(!recipes.length){el.innerHTML='<div class="empty">まだレシピがありません。<br>ブレンドを作って保存しましょう！🌿</div>';return}
+  el.innerHTML=recipes.map((r,i)=>`
+    <div class="recipe-card">
+      <div class="recipe-head">
+        <div class="recipe-title-wrap">
+          <div class="recipe-title">🍵 ${r.name}</div>
+          <div class="recipe-date">${r.date}</div>
+          <div class="recipe-stars">${starsHtml(r.score,r.id,'recipe-star')}</div>
+        </div>
+        <button class="del-btn" onclick="deleteRecipe(${r.id})">🗑</button>
+      </div>
+      <div class="recipe-herbs">${r.herbs.map(h=>`${h.emoji} ${h.name} <b>${h.ratio}%</b>`).join('・')}</div>
+      ${r.memo?`<div class="memo-display">📝 ${r.memo}</div>`:''}
+      <div class="htags" style="margin-top:8px">${(r.effects||[]).slice(0,6).map(e=>`<span class="tag">${e}</span>`).join('')}</div>
+      <button class="load-btn" onclick="loadRecipe(${r.id})">↩ このレシピを読み込む</button>
+    </div>`).join('');
+}
+function deleteRecipe(id){
+  if(!confirm('このレシピを削除しますか？'))return;
+  setRecipes(getRecipes().filter(x=>x.id!==id));renderSaved();renderRanking();
+}
+function loadRecipe(id){
+  const r=getRecipes().find(x=>x.id===id);if(!r)return;
+  const herbs=getAllHerbs();selected={};
+  r.herbs.forEach(rh=>{const h=herbs.find(x=>x.name===rh.name);if(h)selected[h.id]=rh.ratio});
+  renderHerbGrid();render();
+  showTab('blend',null);window.scrollTo(0,0);
+}
+
+// ---- Ranking tab ----
+function renderRanking(){
+  const all=getRecipes();
+  const rated=all.filter(r=>r.score&&r.score>0).sort((a,b)=>b.score-a.score);
+  const unrated=all.filter(r=>!r.score||r.score===0);
+  const el=document.getElementById('rank-list');
+  if(!all.length){el.innerHTML='<div class="empty">まだレシピがありません。<br>ブレンドを保存して評価をつけましょう！⭐</div>';return}
+  if(!rated.length){el.innerHTML='<div class="empty">評価済みのレシピがまだありません。<br>保存済みタブで ★ をタップして評価してみましょう！</div>';return}
+  let html=rated.map((r,i)=>{
+    const badge=i<3?`<div class="rank-badge">${MEDAL[i]}</div>`:`<div class="rank-num">${i+1}</div>`;
+    const scoreDisp='★'.repeat(r.score)+'☆'.repeat(5-r.score);
+    return`<div class="rank-card">
+      ${badge}
+      <div class="rank-info">
+        <div class="rank-name">${r.name}</div>
+        <div class="rank-stars">${[1,2,3,4,5].map(j=>`<span class="rank-star${j<=r.score?' on':''}">★</span>`).join('')}</div>
+        <div class="rank-herbs">${r.herbs.map(h=>`${h.emoji}${h.name}`).join('・')}</div>
+        ${r.memo?`<div style="font-size:11px;color:#aaa;margin-top:4px">📝 ${r.memo.slice(0,40)}${r.memo.length>40?'…':''}</div>`:''}
+      </div>
+      <div>
+        <div class="rank-score-big">${r.score}.0</div>
+        <div class="rank-score-sub">/ 5点</div>
+      </div>
+    </div>`;
+  }).join('');
+  if(unrated.length){
+    html+=`<div class="rank-divider">⬇ 未評価のレシピ（${unrated.length}件）</div>`;
+    html+=unrated.map(r=>`
+      <div class="rank-card" style="opacity:.55">
+        <div class="rank-num">—</div>
+        <div class="rank-info">
+          <div class="rank-name">${r.name}</div>
+          <div class="rank-herbs">${r.herbs.map(h=>`${h.emoji}${h.name}`).join('・')}</div>
+        </div>
+        <div style="font-size:11px;color:#bbb;text-align:right">未評価</div>
+      </div>`).join('');
+  }
+  el.innerHTML=html;
+}
+
+// ---- Herb Manager ----
+function renderHerbManageList(){
+  const del=getDeletedDefaults();const customs=getCustomHerbs();
+  const all=[...DEFAULT_HERBS.filter(h=>!del.includes(h.id)).map(h=>({...h,_c:false})),...customs.map(h=>({...h,_c:true}))];
+  const el=document.getElementById('herb-manage-list');
+  if(!all.length){el.innerHTML='<div class="empty">ハーブが登録されていません</div>';return}
+  el.innerHTML=all.map(h=>`
+    <div class="herb-list-item">
+      <div class="hli-emoji">${h.emoji}</div>
+      <div class="hli-info">
+        <div class="hli-name">${h.name}${h._c?'<span class="badge-custom">カスタム</span>':''}</div>
+        <div class="hli-en">${h.nameEn||''} ／ ${ROLE_LABEL[h.role]}</div>
+      </div>
+      <button class="hli-del" onclick="${h._c?`deleteCustomHerb('${h.id}')`:`deleteDefaultHerb('${h.id}')`}">削除</button>
+    </div>`).join('');
+}
+function deleteDefaultHerb(id){
+  const h=DEFAULT_HERBS.find(x=>x.id===id);
+  if(!confirm(`「${h.name}」を削除しますか？`))return;
+  const a=getDeletedDefaults();a.push(id);saveDeletedDefaults(a);
+  if(selected[id])delete selected[id];
+  renderHerbGrid();renderHerbManageList();render();
+}
+function deleteCustomHerb(id){
+  const c=getCustomHerbs();const h=c.find(x=>x.id===id);
+  if(!confirm(`「${h.name}」を削除しますか？`))return;
+  saveCustomHerbs(c.filter(x=>x.id!==id));
+  if(selected[id])delete selected[id];
+  renderHerbGrid();renderHerbManageList();render();
+}
+
+// ---- Add herb form ----
+function buildFlavorFormSliders(){
+  document.getElementById('flavor-form-sliders').innerHTML=FLAVOR_KEYS.map(k=>`
+    <div class="flavor-row">
+      <span class="flavor-lbl"><span>${k}</span><span id="fv-${k}">0</span></span>
+      <input type="range" min="0" max="5" value="0" id="fs-${k}" oninput="document.getElementById('fv-${k}').textContent=this.value">
+    </div>`).join('');
+}
+function toggleAddForm(){
+  document.getElementById('add-form-body').classList.toggle('open');
+  document.getElementById('add-chevron').classList.toggle('open');
+}
+
+// Auto-suggest
+function onNameInput(){
+  const q=document.getElementById('f-name').value.trim();
+  document.getElementById('autofill-badge').style.display='none';
+  if(!q){hideSuggest();return}
+  const matches=HERB_DB.filter(h=>h.name.includes(q)||h.nameEn.toLowerCase().includes(q.toLowerCase()));
+  if(!matches.length){hideSuggest();return}
+  suggestIdx=-1;
+  document.getElementById('suggest-box').innerHTML=matches.slice(0,8).map((h,i)=>`
+    <div class="suggest-item" id="si-${i}" onclick="applySuggest(${HERB_DB.indexOf(h)})">
+      <span class="suggest-emoji">${h.emoji}</span>
+      <div><div class="suggest-name">${h.name}</div><div class="suggest-en">${h.nameEn}</div></div>
+    </div>`).join('');
+  document.getElementById('suggest-box').style.display='block';
+}
+function onNameKey(e){
+  const items=document.getElementById('suggest-box').querySelectorAll('.suggest-item');
+  if(e.key==='ArrowDown'){e.preventDefault();suggestIdx=Math.min(suggestIdx+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('active',i===suggestIdx))}
+  else if(e.key==='ArrowUp'){e.preventDefault();suggestIdx=Math.max(suggestIdx-1,0);items.forEach((el,i)=>el.classList.toggle('active',i===suggestIdx))}
+  else if(e.key==='Enter'&&suggestIdx>=0){e.preventDefault();items[suggestIdx].click()}
+  else if(e.key==='Escape')hideSuggest();
+}
+function hideSuggest(){document.getElementById('suggest-box').style.display='none';suggestIdx=-1}
+function applySuggest(i){
+  const h=HERB_DB[i];hideSuggest();
+  document.getElementById('f-name').value=h.name;
+  document.getElementById('f-nameen').value=h.nameEn||'';
+  document.getElementById('f-emoji').value=h.emoji||'🌿';
+  document.getElementById('f-role').value=h.role||'support';
+  document.getElementById('f-desc').value=h.desc||'';
+  newEffects=[...(h.effects||[])];renderNewEffTags();
+  FLAVOR_KEYS.forEach(k=>{const v=h.flavor[k]||0;document.getElementById('fs-'+k).value=v;document.getElementById('fv-'+k).textContent=v});
+  document.getElementById('autofill-badge').style.display='inline-block';
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.suggest-wrap'))hideSuggest()});
+
+function addEffTag(){
+  const inp=document.getElementById('f-eff-inp');const v=inp.value.trim();
+  if(!v||newEffects.includes(v))return;newEffects.push(v);inp.value='';renderNewEffTags();
+}
+function removeEffTag(v){newEffects=newEffects.filter(x=>x!==v);renderNewEffTags()}
+function renderNewEffTags(){
+  document.getElementById('f-eff-list').innerHTML=newEffects.map(v=>`
+    <span class="eff-tag-item" onclick="removeEffTag('${v}')">${v} ✕</span>`).join('');
+}
+function addHerb(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('ハーブ名を入力してください');return}
+  const flavorVals={};
+  FLAVOR_KEYS.forEach(k=>{flavorVals[k]=parseInt(document.getElementById('fs-'+k).value)});
+  const h={id:'custom_'+Date.now(),name,nameEn:document.getElementById('f-nameen').value.trim(),
+    emoji:document.getElementById('f-emoji').value.trim()||'🌿',
+    role:document.getElementById('f-role').value,effects:[...newEffects],
+    flavor:flavorVals,desc:document.getElementById('f-desc').value.trim()};
+  const c=getCustomHerbs();c.push(h);saveCustomHerbs(c);
+  ['f-name','f-nameen','f-emoji','f-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-role').value='base';
+  FLAVOR_KEYS.forEach(k=>{document.getElementById('fs-'+k).value=0;document.getElementById('fv-'+k).textContent='0'});
+  newEffects=[];renderNewEffTags();
+  document.getElementById('autofill-badge').style.display='none';
+  renderHerbGrid();renderHerbManageList();
+  alert(`✅「${h.name}」を追加しました！`);
+}
+
+// ---- Tabs ----
+function showTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  const tabEl=document.querySelector(`[onclick="showTab('${name}',this)"]`);
+  if(tabEl)tabEl.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='saved')renderSaved();
+  if(name==='rank')renderRanking();
+  if(name==='manage')renderHerbManageList();
+}
+
+init();
+</script>
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').then(()=>{
+      console.log('SW registered');
+    }).catch(e=>console.log('SW error',e));
+  });
+}
+</script>
+</body>
+</html>
